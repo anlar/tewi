@@ -28,10 +28,11 @@ handle multi-line list body as single line.
 
 ### Changed
 
+- **Breaking:** Read config values literally, without "%" interpolation: "%" in password or API key no longer crashes startup showing part of the value in error; replace "%%" escapes with single "%"
+- **Breaking:** Move start/stop torrent from `space` to `p` and change torrent priority from `p` to `i` (`space` marks torrents)
+- **Breaking:** Change key of "Checking" in filter dialog from `c` to `h`
 - Show torrent client version in top panel literally, without parsing it as markup, and remove control characters from it
 - Don't overwrite existing config file with `--create-config`, create new one readable only by owner from the start
-- Fix missing timeout of rTorrent HTTPS connection, so not responding daemon doesn't block refresh forever
-- **Breaking:** Read config values literally, without "%" interpolation: "%" in password or API key no longer crashes startup showing part of the value in error; replace "%%" escapes with single "%"
 - Remove control characters from notifications and torrent client preferences, which could contain text from torrent client and search providers
 - Send torrent file downloaded from URL to Transmission directly, without writing it to temporary file
 - Send Prowlarr API key in `X-Api-Key` header instead of URL query
@@ -39,59 +40,61 @@ handle multi-line list body as single line.
 - Open search result links the same way as other links, also in browser when running with textual-serve
 - Load search result details in background, so UI doesn't freeze while provider fetches extra details
 - Change default search providers order to `yts`, `nekobt`, `nyaa`, `tpb`, `therarbg`, `bitsearch`, `knaben`, `limetorrents`, `torrentscsv` (specialized providers first), with Jackett, Prowlarr and Bitmagnet last when all providers are listed
-- Fix web search results and details failing to show when a search provider doesn't report torrent size
-- Fix search provider counts (seeders, leechers, downloads, size, files) sent as text being parsed as markup in search results
-- Fix Jackett, Prowlarr, Bitmagnet, TPB, YTS and Nyaa search result details showing provider text as Markdown, which could add fake details or links with misleading text
 - Remove control characters from search result details
 - Apply search timeout (`--search-timeout`) to the whole search: providers not finished in time are skipped and reported, instead of delaying results
 - Run torrent actions in background (UI doesn't freeze while torrent client process), and show failed action as warning instead of crashing
-- **Breaking:** Move start/stop torrent from `space` to `p` and change torrent priority from `p` to `i` (`space` marks torrents)
-- Fix `--filter` not accepting `checking` and `incomplete` states, and show error for invalid `filter` in config instead of failing to initialize application
-- **Breaking:** Change key of "Checking" in filter dialog from `c` to `h`
-- Fix setting category on Deluge silently doing nothing, as torrent hash wasn't sent to daemon
 - Copy text to system clipboard in addition to terminal one (OSC 52), also when copying selected text in inputs, so copying works in terminals without OSC 52 support
 - Don't use system clipboard in SSH session or textual-serve, where it belongs to machine running Tewi (copy only to terminal clipboard, don't fill link in add dialog)
 - Read clipboard in add dialog in background, so not responding clipboard program doesn't freeze UI
-- Fix duplicate web search results from different providers, which weren't merged when providers wrote the same info hash in different case or in Base32
 - Show web search result details as plain text instead of Markdown
 - Show all statistics in web search result details, with `-` for empty values
-- Fix TPB search with several categories selected searching only the first one
-- Fix TPB search failing completely on single invalid result
-- Fix TPB search by category returning few results when other categories of the same TPB group (e.g. Movies for TV) took the result limit, and not finding PC and Mac games
-- Fix Nyaa search with several categories selected searching only the first one, TV search not finding Live Action, and searching all categories when Nyaa has none of selected ones
 - Label Nyaa own category as "Nyaa Category" in search result details, to distinguish it from common "Category"
 - Load up to 100 Torrents-CSV search results (4 pages) instead of 25, as API ignores requested page size
-- Fix YTS being searched when Movies category isn't selected
-- Fix YTS search failing completely on single invalid result, and link to movie page built from movie ID not opening
 - Add source type (BluRay, WEB) to YTS result titles, to distinguish torrents of the same quality, and map 480p ones to Movies/SD category
 - Update YTS domain to yts.pw and magnet link trackers to ones recommended by YTS
-- Fix Jackett search with several categories selected not filtering by category
 - Search selected Jackett indexers with single request instead of one request per indexer
 - Show error when all Jackett indexers failed to search instead of no results, and log failed indexers
-- Fix Jackett search failing completely on single invalid result
 - Don't log Jackett API key and don't show Jackett links containing it (poster, blackhole) in search result details
 - Hide Jackett internal fields (category duplicate, volume factors, gain) in search result details and show HTML description as text
-- Fix Bitmagnet search ignoring selected categories, which left few results after filtering
 - Map Bitmagnet games to PC/Games, ebooks to Books/EBook, and torrents of unknown content to Other instead of hiding them when categories are selected
 - Load up to 100 Bitmagnet search results instead of 50
 - Load Bitmagnet search result details by exact info hash instead of searching it as text, and show torrent files in them
-- Fix Bitmagnet search failing completely on single invalid result, show its timestamps in local time and episodes without duplication
-- Fix Prowlarr search failing completely on single invalid result, and skipping results without indexer flags
 - Skip Usenet results and indexers in Prowlarr search, as only torrents can be added
 - Add Prowlarr results by Prowlarr download link instead of magnet link built from info hash, which has no trackers, so private torrents couldn't start
 - Show Prowlarr search error message (e.g. all indexers unavailable) instead of HTTP status only
 - Hide internal Prowlarr fields (protocol, comments link same as torrent page, zero IDs) in search result details, and don't show empty indexer info
-- Fix IMDB links of Jackett and Prowlarr search results for IDs shorter than 7 digits
-- Fix crash when Transmission or qBittorrent fails to add torrent, show error instead
-- Fix total size of torrents missing in status bar while downloads are incomplete (e.g. "5.37 GB" shown instead of "5.37 GB / 10.74 GB")
 - Require positive values for int options: page size, refresh interval, search timeout and log size
 
 ### Removed
 
 - **Breaking:** Remove `--debug` option and `debugpy` dev dependency
-- Remove Torrentz2 search provider, as its site is shut down; `torrentz2` provider ID is now an alias for `bitsearch`, which serves the same torrent database
 - **Breaking:** Remove hidden `--limit-torrents` option and `limit_torrents` config option, which had no effect
+- Remove Torrentz2 search provider, as its site is shut down; `torrentz2` provider ID is now an alias for `bitsearch`, which serves the same torrent database
 - Remove unmaintained Flatpak manifest
+
+### Fixed
+
+- Fix missing timeout of rTorrent HTTPS connection, so not responding daemon doesn't block refresh forever
+- Fix web search results and details failing to show when a search provider doesn't report torrent size
+- Fix search provider counts (seeders, leechers, downloads, size, files) sent as text being parsed as markup in search results
+- Fix Jackett, Prowlarr, Bitmagnet, TPB, YTS and Nyaa search result details showing provider text as Markdown, which could add fake details or links with misleading text
+- Fix `--filter` not accepting `checking` and `incomplete` states, and show error for invalid `filter` in config instead of failing to initialize application
+- Fix setting category on Deluge silently doing nothing, as torrent hash wasn't sent to daemon
+- Fix duplicate web search results from different providers, which weren't merged when providers wrote the same info hash in different case or in Base32
+- Fix TPB search with several categories selected searching only the first one
+- Fix TPB search failing completely on single invalid result
+- Fix TPB search by category returning few results when other categories of the same TPB group (e.g. Movies for TV) took the result limit, and not finding PC and Mac games
+- Fix Nyaa search with several categories selected searching only the first one, TV search not finding Live Action, and searching all categories when Nyaa has none of selected ones
+- Fix YTS being searched when Movies category isn't selected
+- Fix YTS search failing completely on single invalid result, and link to movie page built from movie ID not opening
+- Fix Jackett search with several categories selected not filtering by category
+- Fix Jackett search failing completely on single invalid result
+- Fix Bitmagnet search ignoring selected categories, which left few results after filtering
+- Fix Bitmagnet search failing completely on single invalid result, show its timestamps in local time and episodes without duplication
+- Fix Prowlarr search failing completely on single invalid result, and skipping results without indexer flags
+- Fix IMDB links of Jackett and Prowlarr search results for IDs shorter than 7 digits
+- Fix crash when Transmission or qBittorrent fails to add torrent, show error instead
+- Fix total size of torrents missing in status bar while downloads are incomplete (e.g. "5.37 GB" shown instead of "5.37 GB / 10.74 GB")
 
 ## [4.0.0] - 2026-11-06 - Lucky Handshake
 
