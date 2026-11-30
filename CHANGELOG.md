@@ -10,6 +10,8 @@ handle multi-line list body as single line.
 
 ## [Unreleased]
 
+## [5.0.0] - 2026-11-30 - Carrot Harvester
+
 ### Added
 
 - Add Bitsearch search provider (`bitsearch`), enabled by default
