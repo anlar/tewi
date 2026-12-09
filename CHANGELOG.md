@@ -13,6 +13,7 @@ handle multi-line list body as single line.
 ### Fixed
 
 - Call torrent client in background to avoid UI freezes and crashes
+- Fix Deluge speed limits conversion: KiB/s (1024 bytes) instead of kB/s (1000 bytes)
 
 ## [5.0.0] - 2026-11-30 - Carrot Harvester
 

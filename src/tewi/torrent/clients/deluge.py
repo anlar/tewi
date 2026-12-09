@@ -182,17 +182,8 @@ class DelugeClient(BaseClient):
         alt_speed_down = 0
         alt_speed_up = 0
 
-        # Return -1 if unlimited; value in KB/s
-        speed_limit_up = (
-            None
-            if config.get("max_upload_speed") == -1
-            else config.get("max_upload_speed") * 1000
-        )
-        speed_limit_down = (
-            None
-            if config.get("max_download_speed") == -1
-            else config.get("max_download_speed") * 1000
-        )
+        speed_limit_up = self._speed_limit(config["max_upload_speed"])
+        speed_limit_down = self._speed_limit(config["max_download_speed"])
 
         return {
             "download_dir": download_dir,
@@ -714,6 +705,19 @@ class DelugeClient(BaseClient):
                 items.append((new_key, str(value)))
 
         return dict(items)
+
+    @staticmethod
+    def _speed_limit(value: float) -> int | None:
+        """Convert Deluge speed limit to bytes/second.
+
+        Args:
+            value: Limit in KiB/s, -1 if unlimited (0 is unlimited too, as
+                for libtorrent)
+
+        Returns:
+            Limit in bytes/second, None if unlimited
+        """
+        return round(value * 1024) if value > 0 else None
 
     @log_time
     def _normalize_status(self, deluge_status: str) -> str:
