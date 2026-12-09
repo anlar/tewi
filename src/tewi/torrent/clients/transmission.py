@@ -209,6 +209,10 @@ class TransmissionClient(BaseClient):
             "speed-limit-up-enabled",
             "alt-speed-down",
             "alt-speed-up",
+            "alt-speed-time-enabled",
+            "alt-speed-time-begin",
+            "alt-speed-time-end",
+            "alt-speed-time-day",
         }
     )
 
@@ -239,8 +243,21 @@ class TransmissionClient(BaseClient):
             ),
             alt_speed_down=s.alt_speed_down * 1000,
             alt_speed_up=s.alt_speed_up * 1000,
+            alt_speed_schedule_enabled=s.alt_speed_time_enabled,
+            alt_speed_schedule_begin=s.alt_speed_time_begin,
+            alt_speed_schedule_end=s.alt_speed_time_end,
+            alt_speed_schedule_days=self._schedule_days(s.alt_speed_time_day),
             extra=extra,
         )
+
+    @staticmethod
+    def _schedule_days(mask: int) -> frozenset[int]:
+        """Convert Transmission schedule days (bitmask, Sunday is 1).
+
+        Returns:
+            Weekdays, 0 is Monday
+        """
+        return frozenset(d for d in range(7) if mask & (1 << ((d + 1) % 7)))
 
     @log_time
     def toggle_alt_speed(self) -> bool:

@@ -4,10 +4,13 @@
 import math
 from datetime import datetime, timedelta
 
+import pytest
+
 from src.tewi.util.format import (
     print_ratio,
     print_size,
     print_speed,
+    print_speed_kb,
     print_time,
     print_time_ago,
 )
@@ -198,6 +201,25 @@ class TestPrintSpeed:
             print_speed(1500000, print_secs=True, dash_for_zero=True)
             == "1.5 MB/s"
         )
+
+
+class TestPrintSpeedKb:
+    """Test cases for print_speed_kb function."""
+
+    @pytest.mark.parametrize(
+        "num,expected",
+        [
+            (0, "0"),
+            (1, "0.001"),
+            (1500, "1.5"),
+            (2000, "2"),
+            (2048, "2.048"),
+            (2_000_000, "2000"),
+            (10**15, "1000000000000"),
+        ],
+    )
+    def test_format(self, num, expected):
+        assert print_speed_kb(num) == expected
 
 
 class TestPrintTime:

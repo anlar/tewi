@@ -513,6 +513,7 @@ class TestRTorrentClientSession:
         # Not available in rTorrent
         assert prefs.alt_speed_down is None
         assert prefs.alt_speed_up is None
+        assert prefs.alt_speed_schedule_enabled is None
 
     def test_preferences_extra(self, client):
         extra = client.preferences().extra

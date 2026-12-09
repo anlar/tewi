@@ -665,21 +665,58 @@ PreferencesDialog {
 }
 
 PreferencesWidget {
-    width: auto;
-    height: auto;
+    /* fixed: auto width would change with active tab */
+    width: 100;
+    max-width: 90%;
+    /* fixed: same for all tabs, fits 30 rows of other preferences */
+    height: 34;
+    max-height: 90%;
     border-title-align: center;
     /* solid background, so dialog doesn't blend with content behind it */
     background: $surface;
     border: round $primary;
     border-title-color: $text-primary;
     border-subtitle-color: $text-primary;
+    padding: 0 1;
+}
+
+/* same as torrent details tabs */
+PreferencesWidget Tab {
+    color: $foreground 80%;
+}
+
+PreferencesWidget Tab.-active,
+PreferencesWidget Tab:hover {
+    color: $foreground;
+    text-style: bold;
+}
+
+PreferencesWidget TabPane {
+    padding: 0;
+}
+
+/* same as torrent details blocks */
+PreferencesWidget .box {
+    width: 100%;
+    height: auto;
+    border: round $foreground 75%;
     padding: 1;
 }
 
-PreferencesWidget > DataTable {
-    height: auto;
-    width: auto;
-    max-height: 30;
+PreferenceField {
+    layout: horizontal;
+    height: 1;
+}
+
+/* same as torrent details names */
+PreferenceField > .name {
+    width: 12;
+    padding-right: 1;
+    text-align: right;
+}
+
+PreferencesWidget DataTable {
+    height: 1fr;
 }
 
 /* SCREEN: TORRENT DETAILS DIALOG */

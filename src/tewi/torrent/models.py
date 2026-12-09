@@ -162,7 +162,8 @@ class ClientPreferences:
     Field set to None means preference isn't available in client.
 
     Note: All speed fields are in bytes/second: positive value or
-    UNLIMITED.
+    UNLIMITED. Schedule times are minutes after midnight, schedule days
+    are weekdays as in datetime.weekday() (0 is Monday).
     """
 
     UNLIMITED: ClassVar[int] = -1
@@ -172,6 +173,10 @@ class ClientPreferences:
     speed_limit_up: int | None = None
     alt_speed_down: int | None = None
     alt_speed_up: int | None = None
+    alt_speed_schedule_enabled: bool | None = None
+    alt_speed_schedule_begin: int | None = None
+    alt_speed_schedule_end: int | None = None
+    alt_speed_schedule_days: frozenset[int] | None = None
 
 
 @dataclass(frozen=True)

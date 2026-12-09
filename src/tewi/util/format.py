@@ -5,6 +5,7 @@
 
 import math
 from datetime import datetime
+from decimal import Decimal
 from functools import lru_cache
 
 from .log import log_time
@@ -92,6 +93,19 @@ def print_speed(
         return f"{r_size} {r_unit}{suffix}/s"
     else:
         return f"{r_size} {r_unit}{suffix}"
+
+
+@log_time
+def print_speed_kb(num: int) -> str:
+    """Format speed in kB/s without rounding.
+
+    Args:
+        num: Speed in bytes per second
+
+    Returns:
+        Speed in kB/s without unit, e.g. "500", "1.5" or "2.048"
+    """
+    return format(Decimal(num).scaleb(-3).normalize(), "f")
 
 
 @log_time

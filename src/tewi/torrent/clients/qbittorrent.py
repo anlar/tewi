@@ -270,7 +270,27 @@ class QBittorrentClient(BaseClient):
 
     # Preferences mapped to ClientPreferences fields
     PREFERENCES_KNOWN = frozenset(
-        {"dl_limit", "up_limit", "alt_dl_limit", "alt_up_limit"}
+        {
+            "dl_limit",
+            "up_limit",
+            "alt_dl_limit",
+            "alt_up_limit",
+            "scheduler_enabled",
+            "schedule_from_hour",
+            "schedule_from_min",
+            "schedule_to_hour",
+            "schedule_to_min",
+            "scheduler_days",
+        }
+    )
+
+    # Schedule days choices: every day, weekdays, weekends, then single
+    # days from Monday to Sunday
+    SCHEDULE_DAYS = (
+        frozenset(range(7)),
+        frozenset(range(5)),
+        frozenset({5, 6}),
+        *(frozenset({d}) for d in range(7)),
     )
 
     @log_time
@@ -292,6 +312,14 @@ class QBittorrentClient(BaseClient):
             speed_limit_up=self._limit(prefs.up_limit),
             alt_speed_down=self._limit(prefs.alt_dl_limit),
             alt_speed_up=self._limit(prefs.alt_up_limit),
+            alt_speed_schedule_enabled=prefs.scheduler_enabled,
+            alt_speed_schedule_begin=(
+                prefs.schedule_from_hour * 60 + prefs.schedule_from_min
+            ),
+            alt_speed_schedule_end=(
+                prefs.schedule_to_hour * 60 + prefs.schedule_to_min
+            ),
+            alt_speed_schedule_days=self.SCHEDULE_DAYS[prefs.scheduler_days],
             extra=extra,
         )
 

@@ -203,6 +203,8 @@ class TestTransmissionClientSession:
         assert "download-dir" in prefs.extra
         assert "speed-limit-down" not in prefs.extra
         assert "alt-speed-down" not in prefs.extra
+        assert "alt-speed-time-day" not in prefs.extra
+        assert isinstance(prefs.alt_speed_schedule_days, frozenset)
 
         for key, value in prefs.extra.items():
             assert isinstance(key, str)
