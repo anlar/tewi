@@ -8,6 +8,7 @@ from enum import Enum
 
 from .models import (
     ClientMeta,
+    ClientPreferencesDetail,
     ClientSession,
     ClientStats,
     ConnectionSecurity,
@@ -125,11 +126,12 @@ class BaseClient(ABC):
         """
 
     @abstractmethod
-    def preferences(self) -> dict[str, str]:
-        """Get session preferences as key-value pairs.
+    def preferences(self) -> ClientPreferencesDetail:
+        """Get client preferences.
 
         Returns:
-            Dictionary of preference keys and values
+            Known preferences as typed fields (None if not available in
+            client) and all other preferences as raw key-value pairs
         """
 
     @abstractmethod

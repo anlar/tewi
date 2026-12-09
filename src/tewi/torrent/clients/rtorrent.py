@@ -25,6 +25,8 @@ from ..base import BaseClient, ClientCapability
 from ..models import (
     ClientError,
     ClientMeta,
+    ClientPreferences,
+    ClientPreferencesDetail,
     ClientSession,
     ClientStats,
     ConnectionSecurity,
@@ -298,7 +300,13 @@ class RTorrentClient(BaseClient):
         "t.activity_time_next=",
     ]
 
-    # Global settings displayed in preferences dialog
+    # Global settings mapped to ClientPreferences fields
+    PREFERENCES_KNOWN = [
+        "throttle.global_down.max_rate",
+        "throttle.global_up.max_rate",
+    ]
+
+    # Other global settings displayed in preferences dialog
     PREFERENCES = [
         "directory.default",
         "session.path",
@@ -313,8 +321,6 @@ class RTorrentClient(BaseClient):
         "protocol.pex",
         "dht.port",
         "trackers.use_udp",
-        "throttle.global_up.max_rate",
-        "throttle.global_down.max_rate",
         "throttle.max_uploads",
         "throttle.max_uploads.global",
         "throttle.max_downloads",
@@ -487,17 +493,33 @@ class RTorrentClient(BaseClient):
         }
 
     @log_time
-    def preferences(self) -> dict[str, str]:
-        calls = [{"methodName": m, "params": [""]} for m in self.PREFERENCES]
-        results = self._call("system.multicall", calls)
+    def preferences(self) -> ClientPreferencesDetail:
+        speed_limit_down, speed_limit_up, *results = self._call(
+            "system.multicall",
+            [
+                {"methodName": m, "params": [""]}
+                for m in (*self.PREFERENCES_KNOWN, *self.PREFERENCES)
+            ],
+        )
+
+        for result in (speed_limit_down, speed_limit_up):
+            if isinstance(result, dict):
+                raise RPCFaultError(f"RPC error: {result.get('faultString')}")
 
         # Skip settings not available in current rTorrent version
-        return dict(
+        extra = dict(
             sorted(
                 (name, str(result[0]))
                 for name, result in zip(self.PREFERENCES, results)
                 if not isinstance(result, dict)
             )
+        )
+
+        # rTorrent uses bytes/s, 0 means unlimited; no alt speed mode
+        return ClientPreferencesDetail(
+            speed_limit_down=speed_limit_down[0] or ClientPreferences.UNLIMITED,
+            speed_limit_up=speed_limit_up[0] or ClientPreferences.UNLIMITED,
+            extra=extra,
         )
 
     @log_time

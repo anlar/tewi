@@ -20,6 +20,8 @@ from ..base import BaseClient, ClientCapability
 from ..models import (
     ClientError,
     ClientMeta,
+    ClientPreferences,
+    ClientPreferencesDetail,
     ClientSession,
     ClientStats,
     ConnectionSecurity,
@@ -198,18 +200,47 @@ class TransmissionClient(BaseClient):
             "perf_total_queued_size": None,
         }
 
+    # Session keys mapped to ClientPreferences fields
+    PREFERENCES_KNOWN = frozenset(
+        {
+            "speed-limit-down",
+            "speed-limit-down-enabled",
+            "speed-limit-up",
+            "speed-limit-up-enabled",
+            "alt-speed-down",
+            "alt-speed-up",
+        }
+    )
+
     @log_time
-    def preferences(self) -> dict[str, str]:
-        session_dict = self.client.get_session().fields
+    def preferences(self) -> ClientPreferencesDetail:
+        s = self.client.get_session()
 
         excluded_prefixes = ("units", "version")
-        filtered = {
-            k: v
-            for k, v in session_dict.items()
+        # Newer RPC versions use snake_case keys
+        extra = {
+            k: str(v)
+            for k, v in sorted(s.fields.items())
             if not k.startswith(excluded_prefixes)
+            and k.replace("_", "-") not in self.PREFERENCES_KNOWN
         }
 
-        return dict(sorted(filtered.items()))
+        # Transmission uses KB/s - convert to bytes/s for consistency
+        return ClientPreferencesDetail(
+            speed_limit_down=(
+                s.speed_limit_down * 1000
+                if s.speed_limit_down_enabled
+                else ClientPreferences.UNLIMITED
+            ),
+            speed_limit_up=(
+                s.speed_limit_up * 1000
+                if s.speed_limit_up_enabled
+                else ClientPreferences.UNLIMITED
+            ),
+            alt_speed_down=s.alt_speed_down * 1000,
+            alt_speed_up=s.alt_speed_up * 1000,
+            extra=extra,
+        )
 
     @log_time
     def toggle_alt_speed(self) -> bool:

@@ -4,7 +4,7 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum, auto
-from typing import TypedDict
+from typing import ClassVar, TypedDict
 
 from ..util.misc import RemoteData
 
@@ -153,6 +153,36 @@ class TorrentDetail(Torrent):
     files: list[TorrentFile] = field(default_factory=list)
     peers: list[TorrentPeer] = field(default_factory=list)
     trackers: list[TorrentTracker] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ClientPreferences:
+    """Known client preferences, normalized across clients (immutable).
+
+    Field set to None means preference isn't available in client.
+
+    Note: All speed fields are in bytes/second: positive value or
+    UNLIMITED.
+    """
+
+    UNLIMITED: ClassVar[int] = -1
+    """Value of limit preference without limit."""
+
+    speed_limit_down: int | None = None
+    speed_limit_up: int | None = None
+    alt_speed_down: int | None = None
+    alt_speed_up: int | None = None
+
+
+@dataclass(frozen=True)
+class ClientPreferencesDetail(ClientPreferences):
+    """Known client preferences plus all other ones (immutable).
+
+    Extends ClientPreferences with raw client preferences, not mapped to
+    known fields: shown as is.
+    """
+
+    extra: dict[str, str] = field(default_factory=dict)
 
 
 class ClientMeta(TypedDict):

@@ -18,6 +18,8 @@ from ..base import BaseClient, ClientCapability
 from ..models import (
     ClientError,
     ClientMeta,
+    ClientPreferences,
+    ClientPreferencesDetail,
     ClientSession,
     ClientStats,
     ConnectionSecurity,
@@ -260,22 +262,38 @@ class DelugeClient(BaseClient):
             "perf_total_queued_size": None,
         }
 
+    # Config keys mapped to ClientPreferences fields
+    PREFERENCES_KNOWN = frozenset({"max_download_speed", "max_upload_speed"})
+
     @log_time
-    def preferences(self) -> dict[str, str]:
-        """Get session preferences as key-value pairs."""
+    def preferences(self) -> ClientPreferencesDetail:
+        """Get client preferences."""
         config = self._call("core.get_config")
-        result = {}
+        extra = {}
 
         for key, value in config.items():
+            if key in self.PREFERENCES_KNOWN:
+                continue
             if isinstance(value, dict):
                 # Flatten nested dictionaries
                 flattened = self._flatten_dict(value, key)
-                result.update(flattened)
+                extra.update(flattened)
             else:
                 # Keep all other types as-is (including lists)
-                result[key] = str(value)
+                extra[key] = str(value)
 
-        return dict(sorted(result.items()))
+        unlimited = ClientPreferences.UNLIMITED
+
+        # Deluge doesn't have built-in alt speed mode
+        return ClientPreferencesDetail(
+            speed_limit_down=(
+                self._speed_limit(config["max_download_speed"]) or unlimited
+            ),
+            speed_limit_up=(
+                self._speed_limit(config["max_upload_speed"]) or unlimited
+            ),
+            extra=dict(sorted(extra.items())),
+        )
 
     @log_time
     def toggle_alt_speed(self) -> bool:

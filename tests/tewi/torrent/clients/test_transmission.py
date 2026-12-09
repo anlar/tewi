@@ -9,7 +9,7 @@ from transmission_rpc import TransmissionError
 from src.tewi.torrent.base import ClientCapability
 from src.tewi.torrent.clients import transmission
 from src.tewi.torrent.clients.transmission import TransmissionClient
-from src.tewi.torrent.models import ClientError
+from src.tewi.torrent.models import ClientError, ClientPreferencesDetail
 
 
 @pytest.fixture(scope="module")
@@ -194,15 +194,19 @@ class TestTransmissionClientSession:
         """Test retrieving session preferences."""
         prefs = client.preferences()
 
-        # Check type
-        assert isinstance(prefs, dict)
+        assert isinstance(prefs, ClientPreferencesDetail)
+        assert isinstance(prefs.speed_limit_down, int)
+        assert isinstance(prefs.alt_speed_down, int)
 
-        # Should have multiple preferences
-        assert len(prefs) > 0
+        # Should have multiple other preferences, known ones excluded
+        assert len(prefs.extra) > 0
+        assert "download-dir" in prefs.extra
+        assert "speed-limit-down" not in prefs.extra
+        assert "alt-speed-down" not in prefs.extra
 
-        # All keys should be strings
-        for key in prefs.keys():
+        for key, value in prefs.extra.items():
             assert isinstance(key, str)
+            assert isinstance(value, str)
 
     def test_toggle_alt_speed(self, client):
         """Test toggling alternative speed limits."""

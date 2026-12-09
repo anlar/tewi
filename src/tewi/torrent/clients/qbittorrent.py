@@ -18,6 +18,8 @@ from ..base import BaseClient, ClientCapability
 from ..models import (
     ClientError,
     ClientMeta,
+    ClientPreferences,
+    ClientPreferencesDetail,
     ClientSession,
     ClientStats,
     ConnectionSecurity,
@@ -266,13 +268,37 @@ class QBittorrentClient(BaseClient):
             "perf_total_queued_size": perf_total_queued_size,
         }
 
+    # Preferences mapped to ClientPreferences fields
+    PREFERENCES_KNOWN = frozenset(
+        {"dl_limit", "up_limit", "alt_dl_limit", "alt_up_limit"}
+    )
+
     @log_time
-    def preferences(self) -> dict[str, str]:
-        """Get session preferences as key-value pairs."""
+    def preferences(self) -> ClientPreferencesDetail:
+        """Get client preferences."""
         prefs = self.client.app.preferences
         # Convert preferences object to dict and filter
         prefs_dict = prefs.dict() if hasattr(prefs, "dict") else dict(prefs)
-        return {k: str(v) for k, v in sorted(prefs_dict.items())}
+        extra = {
+            k: str(v)
+            for k, v in sorted(prefs_dict.items())
+            if k not in self.PREFERENCES_KNOWN
+        }
+
+        # Normal limits are read from preferences: transfer limits report
+        # active ones, which are alternative limits when they are enabled
+        return ClientPreferencesDetail(
+            speed_limit_down=self._limit(prefs.dl_limit),
+            speed_limit_up=self._limit(prefs.up_limit),
+            alt_speed_down=self._limit(prefs.alt_dl_limit),
+            alt_speed_up=self._limit(prefs.alt_up_limit),
+            extra=extra,
+        )
+
+    @staticmethod
+    def _limit(value: int) -> int:
+        """Convert qBittorrent limit (bytes/s, 0 if unlimited)."""
+        return value if value > 0 else ClientPreferences.UNLIMITED
 
     @log_time
     def toggle_alt_speed(self) -> bool:

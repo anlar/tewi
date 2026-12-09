@@ -1,11 +1,14 @@
 # SPDX-FileCopyrightText: 2025 Anton Larionov
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from dataclasses import asdict
+
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.screen import ModalScreen
 from textual.widgets import DataTable, Static
 
+from ...torrent.models import ClientPreferencesDetail
 from ...util.log import log_time
 from ..util import plain_text, subtitle_keys
 
@@ -20,7 +23,7 @@ class PreferencesDialog(ModalScreen[None]):
     ]
 
     @log_time
-    def __init__(self, preferences):
+    def __init__(self, preferences: ClientPreferencesDetail):
         self.preferences = preferences
         super().__init__()
 
@@ -51,7 +54,7 @@ class PreferencesDialog(ModalScreen[None]):
 
 class PreferencesWidget(Static):
     @log_time
-    def __init__(self, preferences):
+    def __init__(self, preferences: ClientPreferencesDetail):
         self.preferences = preferences
         super().__init__()
 
@@ -67,5 +70,8 @@ class PreferencesWidget(Static):
         table = self.query_one(DataTable)
         table.add_columns("Name", "Value")
 
-        for key in self.preferences:
-            table.add_row(plain_text(key), plain_text(self.preferences[key]))
+        preferences = asdict(self.preferences)
+        extra = preferences.pop("extra")
+
+        for key, value in {**preferences, **extra}.items():
+            table.add_row(plain_text(key), plain_text(value))

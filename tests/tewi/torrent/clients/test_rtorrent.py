@@ -20,6 +20,7 @@ from src.tewi.torrent.clients.rtorrent import (
 )
 from src.tewi.torrent.models import (
     ClientError,
+    ClientPreferences,
     TorrentFilePriority,
     TorrentPeerState,
 )
@@ -505,11 +506,29 @@ class TestRTorrentClientSession:
         assert stats["current_downloaded_bytes"] == 400
         assert stats["current_ratio"] == 0.25
 
-    def test_preferences_skip_unknown(self, client):
+    def test_preferences(self, client):
         prefs = client.preferences()
-        assert prefs["network.port_range"] == "50000-50000"
-        assert prefs["dht.port"] == "6881"
-        assert "system.hostname" not in prefs
+        assert prefs.speed_limit_down == 2048
+        assert prefs.speed_limit_up == ClientPreferences.UNLIMITED
+        # Not available in rTorrent
+        assert prefs.alt_speed_down is None
+        assert prefs.alt_speed_up is None
+
+    def test_preferences_extra(self, client):
+        extra = client.preferences().extra
+        assert extra["network.port_range"] == "50000-50000"
+        assert extra["dht.port"] == "6881"
+        # Known preferences are typed fields only
+        assert "throttle.global_down.max_rate" not in extra
+        assert "throttle.global_up.max_rate" not in extra
+
+    def test_preferences_skip_unknown(self, client):
+        assert "system.hostname" not in client.preferences().extra
+
+    def test_preferences_fail_known(self, client, backend):
+        backend.fail_methods.add("throttle.global_down.max_rate")
+        with pytest.raises(RPCFaultError):
+            client.preferences()
 
     def test_toggle_alt_speed(self, client):
         assert client.toggle_alt_speed() is False
