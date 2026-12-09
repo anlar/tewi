@@ -10,6 +10,10 @@ handle multi-line list body as single line.
 
 ## [Unreleased]
 
+### Fixed
+
+- Call torrent client in background to avoid UI freezes and crashes
+
 ## [5.0.0] - 2026-11-30 - Carrot Harvester
 
 ### Added

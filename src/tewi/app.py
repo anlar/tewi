@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 from datetime import datetime
 from time import time
+from typing import Any
 
 import shtab
 from textual import on, work
@@ -41,7 +42,12 @@ from .torrent.factory import (
     create_client,
     split_host_scheme,
 )
-from .torrent.models import ClientError, Torrent
+from .torrent.models import (
+    ClientError,
+    ClientSession,
+    Torrent,
+    TorrentDetail,
+)
 from .ui.dialog.confirm import ConfirmDialog
 from .ui.dialog.help import HelpDialog
 from .ui.dialog.preferences import PreferencesDialog
@@ -352,10 +358,11 @@ class MainApp(App):
     @log_time
     def compose(self) -> ComposeResult:
         logger.info("Composing UI components")
+        meta = self.client.meta()
         yield InfoPanel(
             self.tewi_version,
-            self.client.meta()["name"],
-            self.client.meta()["version"],
+            meta["name"],
+            meta["version"],
             # Scheme is shown as TLS badge
             split_host_scheme(self.c_host, TlsOptions())[0],
             self.c_port,
@@ -522,20 +529,33 @@ class MainApp(App):
 
     @log_time
     def action_toggle_alt_speed(self) -> None:
-        alt_speed_enabled = self.client.toggle_alt_speed()
+        def notify(alt_speed_enabled: bool) -> None:
+            if alt_speed_enabled:
+                self.post_message(Notification("Turtle Mode enabled"))
+            else:
+                self.post_message(Notification("Turtle Mode disabled"))
 
-        if alt_speed_enabled:
-            self.post_message(Notification("Turtle Mode enabled"))
-        else:
-            self.post_message(Notification("Turtle Mode disabled"))
+        self.run_client_call(
+            self.client.toggle_alt_speed,
+            notify,
+            "Failed to toggle speed limits",
+        )
 
     @log_time
     def action_show_statistics(self) -> None:
-        self.push_screen(StatisticsDialog(self.client.stats()))
+        self.run_client_call(
+            self.client.stats,
+            lambda stats: self.push_screen(StatisticsDialog(stats)),
+            "Failed to load statistics",
+        )
 
     @log_time
     def action_show_preferences(self) -> None:
-        self.push_screen(PreferencesDialog(self.client.preferences()))
+        self.run_client_call(
+            self.client.preferences,
+            lambda prefs: self.push_screen(PreferencesDialog(prefs)),
+            "Failed to load preferences",
+        )
 
     @log_time
     def action_help(self) -> None:
@@ -798,6 +818,35 @@ class MainApp(App):
 
         self.post_message(Notification(success_message))
 
+    @work(thread=True, group="torrent_action")
+    def run_client_call(
+        self,
+        call: Callable[[], Any],
+        on_success: Callable[[Any], None],
+        failure_message: str,
+    ) -> None:
+        """Run torrent client call in background thread and pass its
+        result to callback in UI thread.
+
+        Used for calls loading data to show (e.g. dialog opened with data
+        from client), which would block UI if done in message handler.
+
+        Args:
+            call: Client call to run
+            on_success: Callback run in UI thread with call result
+            failure_message: Notification shown with error when call fails
+        """
+        try:
+            result = call()
+        except Exception as e:
+            logger.warning(f"{failure_message}: {e}")
+            self.post_message(
+                Notification(f"{failure_message}:\n{e}", "warning")
+            )
+            return
+
+        self.call_from_thread(on_success, result)
+
     @log_time
     @on(OpenUpdateTorrentLabelsCommand)
     def handle_open_update_torrent_labels_command(
@@ -881,12 +930,26 @@ class MainApp(App):
     def handle_toggle_file_download_command(
         self, event: ToggleFileDownloadCommand
     ) -> None:
-        self.client.set_file_priority(
-            event.torrent_hash, event.file_ids, event.priority
+        def set_file_priority() -> TorrentDetail:
+            self.client.set_file_priority(
+                event.torrent_hash, event.file_ids, event.priority
+            )
+            # Reload torrent details to show updated file priorities
+            return self.client.torrent(event.torrent_hash)
+
+        self.run_client_call(
+            set_file_priority,
+            self.update_torrent_info,
+            "Failed to set file priority",
         )
-        # Refresh torrent details to show updated file priorities
-        torrent = self.client.torrent(event.torrent_hash)
-        self.query_one(TorrentInfoPanel).r_torrent = torrent
+
+    @log_time
+    def update_torrent_info(self, torrent: TorrentDetail) -> None:
+        """Show reloaded torrent details, unless details of other torrent
+        were opened while loading."""
+        panel = self.query_one(TorrentInfoPanel)
+        if panel.r_torrent is not None and panel.r_torrent.hash == torrent.hash:
+            panel.r_torrent = torrent
 
     @log_time
     @on(SearchCompletedEvent)
@@ -947,29 +1010,12 @@ class MainApp(App):
     def handle_open_update_torrent_category_command(
         self, event: OpenUpdateTorrentCategoryCommand
     ) -> None:
-        self.open_update_torrent_category(event.torrents)
-
-    @work(thread=True, group="torrent_action")
-    def open_update_torrent_category(self, torrents: list[Torrent]) -> None:
-        """Load categories in background thread and open category dialog.
-
-        Loading categories is a client call, which would block UI if done
-        in message handler.
-
-        Args:
-            torrents: Torrents to set category of
-        """
-        try:
-            categories = self.client.get_categories()
-        except Exception as e:
-            logger.warning(f"Failed to load categories: {e}")
-            self.post_message(
-                Notification(f"Failed to load categories:\n{e}", "warning")
-            )
-            return
-
-        self.call_from_thread(
-            self.push_screen, UpdateTorrentCategoryDialog(torrents, categories)
+        self.run_client_call(
+            self.client.get_categories,
+            lambda categories: self.push_screen(
+                UpdateTorrentCategoryDialog(event.torrents, categories)
+            ),
+            "Failed to load categories",
         )
 
     @log_time
@@ -1083,10 +1129,15 @@ class MainApp(App):
     def handle_open_torrent_info_command(
         self, event: OpenTorrentInfoCommand
     ) -> None:
-        logger.info(
-            f"Switching to torrent info view for hash: {event.torrent_hash}"
+        self.run_client_call(
+            lambda: self.client.torrent(event.torrent_hash),
+            self.show_torrent_info,
+            "Failed to load torrent details",
         )
-        torrent = self.client.torrent(event.torrent_hash)
+
+    @log_time
+    def show_torrent_info(self, torrent: TorrentDetail) -> None:
+        logger.info(f"Switching to torrent info view for hash: {torrent.hash}")
 
         self.query_one(ContentSwitcher).current = "torrent-info"
         self.query_one(TorrentInfoPanel).r_torrent = torrent
@@ -1109,12 +1160,25 @@ class MainApp(App):
     def handle_open_add_torrent_command(
         self, event: OpenAddTorrentCommand
     ) -> None:
-        session = self.client.session(self.r_torrents)
-        self.push_screen(
-            AddTorrentDialog(
-                session["download_dir"], session["download_dir_free_space"]
+        def open_dialog(session: ClientSession) -> None:
+            self.push_screen(
+                AddTorrentDialog(
+                    session["download_dir"],
+                    session["download_dir_free_space"],
+                )
             )
-        )
+
+        # Session is loaded with torrent list on every refresh, it's
+        # requested only if dialog is opened before first refresh
+        if self.r_session is not None:
+            open_dialog(self.r_session)
+        else:
+            # Torrent counts aren't used by dialog
+            self.run_client_call(
+                lambda: self.client.session([]),
+                open_dialog,
+                "Failed to load session",
+            )
 
     @log_time
     @on(ToggleTorrentCommand)
