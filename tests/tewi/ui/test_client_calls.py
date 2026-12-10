@@ -12,7 +12,11 @@ import pytest
 from textual.app import App
 
 from src.tewi.app import MainApp
-from src.tewi.torrent.models import ClientError, TorrentFilePriority
+from src.tewi.torrent.models import (
+    ClientError,
+    ClientPreferences,
+    TorrentFilePriority,
+)
 from src.tewi.ui.dialog.preferences import PreferencesDialog
 from src.tewi.ui.dialog.statistics import StatisticsDialog
 from src.tewi.ui.dialog.torrent.add import AddTorrentDialog
@@ -23,6 +27,7 @@ from src.tewi.ui.messages import (
     OpenTorrentInfoCommand,
     OpenUpdateTorrentCategoryCommand,
     ToggleFileDownloadCommand,
+    UpdatePreferencesCommand,
 )
 from tests.tewi.ui.helpers import make_torrent
 
@@ -55,6 +60,10 @@ class ClientCallsApp(App):
     shown torrent details are recorded, not mounted."""
 
     run_client_call = MainApp.run_client_call
+    run_torrent_action = MainApp.run_torrent_action
+    handle_update_preferences_command = (
+        MainApp.handle_update_preferences_command
+    )
     action_toggle_alt_speed = MainApp.action_toggle_alt_speed
     action_show_statistics = MainApp.action_show_statistics
     action_show_preferences = MainApp.action_show_preferences
@@ -83,6 +92,11 @@ class ClientCallsApp(App):
 
     def update_torrent_info(self, torrent) -> None:
         self.shown.append(("update", torrent, threading.current_thread()))
+
+    def update_preferences_dialog(self, preferences) -> None:
+        self.shown.append(
+            ("preferences", preferences, threading.current_thread())
+        )
 
     def on_notification(self, event: Notification) -> None:
         self.notifications.append((event.message, event.severity))
@@ -311,3 +325,40 @@ def test_update_torrent_info_without_shown_torrent():
     MainApp.update_torrent_info(app, make_torrent("a"))
 
     assert panel.r_torrent is None
+
+
+def test_update_preferences_reloads_them():
+    prefs = ClientPreferences(speed_limit_up=1000)
+    client = FakeClient({"preferences": "reloaded"})
+
+    def act(app) -> None:
+        app.handle_update_preferences_command(UpdatePreferencesCommand(prefs))
+
+    def check(app) -> None:
+        assert [(n, a) for n, a, _ in client.calls] == [
+            ("set_preferences", (prefs,)),
+            ("preferences", ()),
+        ]
+        assert app.shown == [
+            ("preferences", "reloaded", threading.main_thread())
+        ]
+        assert app.notifications == [("Preferences updated", "information")]
+
+    run_app(client, act, check)
+
+
+def test_update_preferences_failed():
+    prefs = ClientPreferences(speed_limit_up=1000)
+    client = FakeClient({}, {"set_preferences": ClientError("boom")})
+
+    def act(app) -> None:
+        app.handle_update_preferences_command(UpdatePreferencesCommand(prefs))
+
+    def check(app) -> None:
+        assert [name for name, _, _ in client.calls] == ["set_preferences"]
+        assert app.shown == []
+        assert app.notifications == [
+            ("Failed to update preferences:\nboom", "warning")
+        ]
+
+    run_app(client, act, check)

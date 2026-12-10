@@ -44,13 +44,14 @@ from .torrent.factory import (
 )
 from .torrent.models import (
     ClientError,
+    ClientPreferencesDetail,
     ClientSession,
     Torrent,
     TorrentDetail,
 )
 from .ui.dialog.confirm import ConfirmDialog
 from .ui.dialog.help import HelpDialog
-from .ui.dialog.preferences import PreferencesDialog
+from .ui.dialog.preferences import PreferencesDialog, PreferencesWidget
 from .ui.dialog.search.query import WebSearchQueryDialog
 from .ui.dialog.statistics import StatisticsDialog
 from .ui.dialog.torrent.add import AddTorrentDialog
@@ -100,6 +101,7 @@ from .ui.messages import (
     TorrentRemovedEvent,
     TorrentTrashedEvent,
     TrashTorrentCommand,
+    UpdatePreferencesCommand,
     UpdateTorrentCategoryCommand,
     VerifyTorrentCommand,
     WebSearchQuerySubmitted,
@@ -1042,6 +1044,31 @@ class MainApp(App):
             ),
             "Failed to set category",
         )
+
+    @log_time
+    @on(UpdatePreferencesCommand)
+    def handle_update_preferences_command(
+        self, event: UpdatePreferencesCommand
+    ) -> None:
+        # Reloaded, so dialog shows values as stored by client
+        self.run_torrent_action(
+            lambda: self.client.set_preferences(event.preferences),
+            "Preferences updated",
+            "Failed to update preferences",
+            on_success=lambda: self.run_client_call(
+                self.client.preferences,
+                self.update_preferences_dialog,
+                "Failed to load preferences",
+            ),
+        )
+
+    @log_time
+    def update_preferences_dialog(
+        self, preferences: ClientPreferencesDetail
+    ) -> None:
+        """Show reloaded preferences in dialog, if it's still open."""
+        for widget in self.screen.query(PreferencesWidget):
+            widget.update_preferences(preferences)
 
     @log_time
     @on(SortOrderUpdatedEvent)

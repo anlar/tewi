@@ -715,6 +715,15 @@ PreferenceField > .name {
     text-align: right;
 }
 
+PreferenceField.-selected {
+    background: $block-cursor-background;
+    color: $block-cursor-foreground;
+}
+
+PreferenceField > Input {
+    width: 1fr;
+}
+
 PreferencesWidget DataTable {
     height: 1fr;
 }

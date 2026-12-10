@@ -188,6 +188,12 @@ class FakeRTorrent:
                 )
         return results
 
+    def _throttle_global_down_max_rate_set(self, target: str, value: int):
+        return 0
+
+    def _throttle_global_up_max_rate_set(self, target: str, value: int):
+        return 0
+
     def _download_list(self, target: str) -> list:
         return list(self.torrents)
 
@@ -530,6 +536,25 @@ class TestRTorrentClientSession:
         backend.fail_methods.add("throttle.global_down.max_rate")
         with pytest.raises(RPCFaultError):
             client.preferences()
+
+    def test_set_preferences(self, client, backend):
+        client.set_preferences(
+            ClientPreferences(
+                speed_limit_down=ClientPreferences.UNLIMITED,
+                speed_limit_up=5000,
+            )
+        )
+        # Limits are in bytes/s, 0 is unlimited
+        assert backend.calls[-2:] == [
+            ("throttle.global_down.max_rate.set", ("", 0)),
+            ("throttle.global_up.max_rate.set", ("", 5000)),
+        ]
+
+    def test_set_preferences_unsupported(self, client, backend):
+        calls = len(backend.calls)
+        with pytest.raises(ClientError):
+            client.set_preferences(ClientPreferences(alt_speed_down=1000))
+        assert len(backend.calls) == calls
 
     def test_toggle_alt_speed(self, client):
         assert client.toggle_alt_speed() is False

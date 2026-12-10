@@ -7,6 +7,7 @@ import os
 import pathlib
 from dataclasses import asdict
 from datetime import datetime
+from typing import Any
 
 from transmission_rpc import Client as TransmissionRPCClient
 from transmission_rpc import File as TransmissionFile
@@ -258,6 +259,57 @@ class TransmissionClient(BaseClient):
             Weekdays, 0 is Monday
         """
         return frozenset(d for d in range(7) if mask & (1 << ((d + 1) % 7)))
+
+    @log_time
+    def set_preferences(self, p: ClientPreferences) -> None:
+        args: dict[str, Any] = {}
+
+        # Normal limits are disabled to be unlimited, keeping stored value
+        for name, limit in (
+            ("speed_limit_down", p.speed_limit_down),
+            ("speed_limit_up", p.speed_limit_up),
+        ):
+            if limit == ClientPreferences.UNLIMITED:
+                args[f"{name}_enabled"] = False
+            elif limit is not None:
+                args[name] = self._speed_kb(limit)
+                args[f"{name}_enabled"] = True
+
+        for name, limit in (
+            ("alt_speed_down", p.alt_speed_down),
+            ("alt_speed_up", p.alt_speed_up),
+        ):
+            if limit == ClientPreferences.UNLIMITED:
+                raise ClientError(
+                    "Transmission doesn't support unlimited alternative "
+                    "speed limits"
+                )
+            if limit is not None:
+                args[name] = self._speed_kb(limit)
+
+        self.client.set_session(**args, **self._schedule_args(p))
+
+    @staticmethod
+    def _schedule_args(p: ClientPreferences) -> dict[str, Any]:
+        """Session arguments of alternative speed schedule to update."""
+        args: dict[str, Any] = {}
+        if p.alt_speed_schedule_enabled is not None:
+            args["alt_speed_time_enabled"] = p.alt_speed_schedule_enabled
+        if p.alt_speed_schedule_begin is not None:
+            args["alt_speed_time_begin"] = p.alt_speed_schedule_begin
+        if p.alt_speed_schedule_end is not None:
+            args["alt_speed_time_end"] = p.alt_speed_schedule_end
+        if p.alt_speed_schedule_days is not None:
+            # Bitmask, Sunday is 1
+            args["alt_speed_time_day"] = sum(
+                1 << ((d + 1) % 7) for d in p.alt_speed_schedule_days
+            )
+        return args
+
+    @staticmethod
+    def _speed_kb(speed: int) -> int:
+        """Convert speed limit in bytes/s to Transmission kB/s."""
+        return round(speed / 1000)
 
     @log_time
     def toggle_alt_speed(self) -> bool:

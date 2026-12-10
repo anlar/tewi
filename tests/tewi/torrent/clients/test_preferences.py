@@ -12,7 +12,7 @@ from transmission_rpc import Session
 from src.tewi.torrent.clients.deluge import DelugeClient
 from src.tewi.torrent.clients.qbittorrent import QBittorrentClient
 from src.tewi.torrent.clients.transmission import TransmissionClient
-from src.tewi.torrent.models import ClientPreferences
+from src.tewi.torrent.models import ClientError, ClientPreferences
 
 
 def transmission_client(**fields) -> TransmissionClient:
@@ -153,3 +153,164 @@ def test_deluge():
     assert prefs.alt_speed_schedule_enabled is None
     assert prefs.alt_speed_schedule_days is None
     assert prefs.extra == {"download_location": "/data", "proxy.type": "0"}
+
+
+UNLIMITED = ClientPreferences.UNLIMITED
+
+
+def transmission_set(prefs: ClientPreferences) -> dict:
+    """Session arguments set by Transmission client."""
+    calls = []
+    client = object.__new__(TransmissionClient)
+    client.client = SimpleNamespace(set_session=lambda **kw: calls.append(kw))
+    client.set_preferences(prefs)
+    (args,) = calls
+    return args
+
+
+@pytest.mark.parametrize(
+    "prefs,args",
+    [
+        # Unlimited disables limit, keeping its value
+        (
+            ClientPreferences(speed_limit_down=UNLIMITED),
+            {"speed_limit_down_enabled": False},
+        ),
+        (
+            ClientPreferences(speed_limit_up=500_000),
+            {"speed_limit_up": 500, "speed_limit_up_enabled": True},
+        ),
+        (ClientPreferences(alt_speed_down=50_000), {"alt_speed_down": 50}),
+        (
+            ClientPreferences(alt_speed_schedule_enabled=False),
+            {"alt_speed_time_enabled": False},
+        ),
+        (
+            ClientPreferences(
+                alt_speed_schedule_begin=570, alt_speed_schedule_end=1020
+            ),
+            {"alt_speed_time_begin": 570, "alt_speed_time_end": 1020},
+        ),
+        (
+            ClientPreferences(alt_speed_schedule_days=frozenset(range(5))),
+            {"alt_speed_time_day": 62},
+        ),
+        (
+            ClientPreferences(alt_speed_schedule_days=frozenset({5, 6})),
+            {"alt_speed_time_day": 65},
+        ),
+        (
+            ClientPreferences(alt_speed_schedule_days=frozenset()),
+            {"alt_speed_time_day": 0},
+        ),
+    ],
+)
+def test_transmission_set(prefs, args):
+    assert transmission_set(prefs) == args
+
+
+@pytest.mark.parametrize("field", ["alt_speed_down", "alt_speed_up"])
+def test_transmission_set_unlimited_alt_speed(field):
+    with pytest.raises(ClientError):
+        transmission_set(ClientPreferences(**{field: UNLIMITED}))
+
+
+@pytest.mark.parametrize(
+    "days",
+    [set(range(7)), {0}, {3}, set(), {1, 4}, {0, 5, 6}],
+)
+def test_transmission_schedule_days_roundtrip(days):
+    mask = transmission_set(
+        ClientPreferences(alt_speed_schedule_days=frozenset(days))
+    )["alt_speed_time_day"]
+    client = transmission_client(**{"alt-speed-time-day": mask})
+    assert client.preferences().alt_speed_schedule_days == frozenset(days)
+
+
+def qbittorrent_set(prefs: ClientPreferences) -> dict:
+    """Preferences set by qBittorrent client."""
+    calls = []
+    client = object.__new__(QBittorrentClient)
+    client.client = SimpleNamespace(
+        app=SimpleNamespace(set_preferences=lambda prefs: calls.append(prefs))
+    )
+    client.set_preferences(prefs)
+    (sent,) = calls
+    return sent
+
+
+@pytest.mark.parametrize(
+    "prefs,sent",
+    [
+        # Limits are in bytes/s, 0 is unlimited
+        (
+            ClientPreferences(speed_limit_down=UNLIMITED),
+            {"dl_limit": 0},
+        ),
+        (ClientPreferences(speed_limit_up=500_000), {"up_limit": 500_000}),
+        (
+            ClientPreferences(alt_speed_down=UNLIMITED),
+            {"alt_dl_limit": 0},
+        ),
+        (ClientPreferences(alt_speed_up=10_000), {"alt_up_limit": 10_000}),
+        (
+            ClientPreferences(alt_speed_schedule_enabled=True),
+            {"scheduler_enabled": True},
+        ),
+        (
+            ClientPreferences(alt_speed_schedule_begin=570),
+            {"schedule_from_hour": 9, "schedule_from_min": 30},
+        ),
+        (
+            ClientPreferences(alt_speed_schedule_end=0),
+            {"schedule_to_hour": 0, "schedule_to_min": 0},
+        ),
+        (
+            ClientPreferences(alt_speed_schedule_days=frozenset({5, 6})),
+            {"scheduler_days": 2},
+        ),
+        (
+            ClientPreferences(alt_speed_schedule_days=frozenset({6})),
+            {"scheduler_days": 9},
+        ),
+    ],
+)
+def test_qbittorrent_set(prefs, sent):
+    assert qbittorrent_set(prefs) == sent
+
+
+@pytest.mark.parametrize("days", [set(), {0, 2}])
+def test_qbittorrent_set_unsupported_days(days):
+    with pytest.raises(ClientError):
+        qbittorrent_set(
+            ClientPreferences(alt_speed_schedule_days=frozenset(days))
+        )
+
+
+def deluge_client(calls: list) -> DelugeClient:
+    client = object.__new__(DelugeClient)
+    client._call = lambda method, params=None: calls.append((method, params))
+    return client
+
+
+def test_deluge_set():
+    calls = []
+    deluge_client(calls).set_preferences(
+        ClientPreferences(speed_limit_down=1536, speed_limit_up=UNLIMITED)
+    )
+    # Limits are in KiB/s, -1 is unlimited
+    assert calls == [
+        (
+            "core.set_config",
+            [{"max_download_speed": 1.5, "max_upload_speed": -1}],
+        )
+    ]
+
+
+def test_deluge_set_unsupported():
+    calls = []
+    with pytest.raises(ClientError):
+        deluge_client(calls).set_preferences(
+            ClientPreferences(alt_speed_schedule_enabled=True)
+        )
+    assert calls == []

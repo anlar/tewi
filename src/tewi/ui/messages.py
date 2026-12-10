@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from textual.message import Message
 
 from ..search.models import Category
-from ..torrent.models import Torrent, TorrentFilePriority
+from ..torrent.models import ClientPreferences, Torrent, TorrentFilePriority
 from .models import FilterOption, MarkState, PageState, SortKey, TagType
 
 # Commands
@@ -86,6 +86,13 @@ class EditTorrentCommand(Message):
 class UpdateTorrentCategoryCommand(Message):
     torrent_hashes: list[str]
     category: str | None
+
+
+@dataclass
+class UpdatePreferencesCommand(Message):
+    """Update client preferences: fields set to None are kept."""
+
+    preferences: ClientPreferences
 
 
 @dataclass

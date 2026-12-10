@@ -329,6 +329,42 @@ class QBittorrentClient(BaseClient):
         return value if value > 0 else ClientPreferences.UNLIMITED
 
     @log_time
+    def set_preferences(self, p: ClientPreferences) -> None:
+        prefs: dict[str, int | bool] = {}
+
+        # Limits are in bytes/s, 0 is unlimited
+        for name, limit in (
+            ("dl_limit", p.speed_limit_down),
+            ("up_limit", p.speed_limit_up),
+            ("alt_dl_limit", p.alt_speed_down),
+            ("alt_up_limit", p.alt_speed_up),
+        ):
+            if limit is not None:
+                prefs[name] = max(limit, 0)
+
+        if p.alt_speed_schedule_enabled is not None:
+            prefs["scheduler_enabled"] = p.alt_speed_schedule_enabled
+        if p.alt_speed_schedule_begin is not None:
+            hour, minute = divmod(p.alt_speed_schedule_begin, 60)
+            prefs["schedule_from_hour"] = hour
+            prefs["schedule_from_min"] = minute
+        if p.alt_speed_schedule_end is not None:
+            hour, minute = divmod(p.alt_speed_schedule_end, 60)
+            prefs["schedule_to_hour"] = hour
+            prefs["schedule_to_min"] = minute
+        if p.alt_speed_schedule_days is not None:
+            if p.alt_speed_schedule_days not in self.SCHEDULE_DAYS:
+                raise ClientError(
+                    "qBittorrent supports only everyday, weekdays, "
+                    "weekends or single day schedule"
+                )
+            prefs["scheduler_days"] = self.SCHEDULE_DAYS.index(
+                p.alt_speed_schedule_days
+            )
+
+        self.client.app.set_preferences(prefs=prefs)
+
+    @log_time
     def toggle_alt_speed(self) -> bool:
         """Toggle alternative speed limits."""
         current_state = self.client.transfer.speed_limits_mode

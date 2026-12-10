@@ -4,10 +4,13 @@
 """Abstract base class for torrent client implementations."""
 
 from abc import ABC, abstractmethod
+from dataclasses import fields
 from enum import Enum
 
 from .models import (
+    ClientError,
     ClientMeta,
+    ClientPreferences,
     ClientPreferencesDetail,
     ClientSession,
     ClientStats,
@@ -133,6 +136,43 @@ class BaseClient(ABC):
             Known preferences as typed fields (None if not available in
             client) and all other preferences as raw key-value pairs
         """
+
+    @abstractmethod
+    def set_preferences(self, preferences: ClientPreferences) -> None:
+        """Update client preferences.
+
+        Args:
+            preferences: Preferences to update, fields set to None are
+                kept unchanged
+
+        Raises:
+            ClientError: If preference or its value isn't supported by
+                client
+        """
+
+    @staticmethod
+    def _check_preferences(
+        preferences: ClientPreferences, supported: frozenset[str]
+    ) -> None:
+        """Check that only preferences supported by client are updated.
+
+        Args:
+            preferences: Preferences to update
+            supported: ClientPreferences fields supported by client
+
+        Raises:
+            ClientError: If unsupported preference is set
+        """
+        unsupported = [
+            f.name
+            for f in fields(preferences)
+            if f.name not in supported
+            and getattr(preferences, f.name) is not None
+        ]
+        if unsupported:
+            raise ClientError(
+                f"Preferences not supported: {', '.join(unsupported)}"
+            )
 
     @abstractmethod
     def toggle_alt_speed(self) -> bool:

@@ -296,6 +296,23 @@ class DelugeClient(BaseClient):
         )
 
     @log_time
+    def set_preferences(self, p: ClientPreferences) -> None:
+        self._check_preferences(
+            p, frozenset({"speed_limit_down", "speed_limit_up"})
+        )
+
+        # Limits are in KiB/s, -1 is unlimited
+        config = {
+            name: limit / 1024 if limit > 0 else -1
+            for name, limit in (
+                ("max_download_speed", p.speed_limit_down),
+                ("max_upload_speed", p.speed_limit_up),
+            )
+            if limit is not None
+        }
+        self._call("core.set_config", [config])
+
+    @log_time
     def toggle_alt_speed(self) -> bool:
         """Toggle alternative speed limits.
 

@@ -523,6 +523,20 @@ class RTorrentClient(BaseClient):
         )
 
     @log_time
+    def set_preferences(self, p: ClientPreferences) -> None:
+        self._check_preferences(
+            p, frozenset({"speed_limit_down", "speed_limit_up"})
+        )
+
+        # Limits are in bytes/s, 0 is unlimited
+        for method, limit in (
+            ("throttle.global_down.max_rate", p.speed_limit_down),
+            ("throttle.global_up.max_rate", p.speed_limit_up),
+        ):
+            if limit is not None:
+                self._call(f"{method}.set", "", max(limit, 0))
+
+    @log_time
     def toggle_alt_speed(self) -> bool:
         """Toggle alternative speed limits.
 

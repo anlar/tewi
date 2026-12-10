@@ -13,6 +13,7 @@ handle multi-line list body as single line.
 ### Added
 
 - Add location suggestions in torrent edit dialog from locations of other torrents [#190](https://github.com/anlar/tewi/pull/190)
+- Client speed preferences (limits and alternative speed schedule) editor [#191](https://github.com/anlar/tewi/pull/191)
 
 ### Fixed
 
