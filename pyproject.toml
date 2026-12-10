@@ -15,7 +15,7 @@ description = "Text-based interface for BitTorrent clients (Transmission, qBitto
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE.txt"]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
   "textual >= 3.1.0",
   "transmission-rpc >= 7.0.12",

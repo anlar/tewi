@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 import math
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -402,9 +402,8 @@ class TestPrintTimeAgo:
 
     def test_timezone_aware_datetime(self):
         """Test handling of timezone-aware datetime objects."""
-        from datetime import timezone
 
-        now_utc = datetime.now(timezone.utc)
+        now_utc = datetime.now(UTC)
         one_hour_ago_utc = now_utc - timedelta(hours=1)
 
         # Should handle timezone-aware datetime by converting to naive

@@ -7,7 +7,7 @@ import re
 import urllib.error
 import urllib.parse
 import xml.etree.ElementTree as ET
-from datetime import timezone
+from datetime import UTC
 from email.utils import parsedate_to_datetime
 
 from ...util.log import get_logger, log_time
@@ -219,7 +219,7 @@ class NyaaProvider(BaseSearchProvider):
                 upload_date = parsedate_to_datetime(pub_date)
                 # Nyaa writes UTC as "-0000", which is parsed as naive date
                 if upload_date.tzinfo is None:
-                    upload_date = upload_date.replace(tzinfo=timezone.utc)
+                    upload_date = upload_date.replace(tzinfo=UTC)
 
             return SearchResult(
                 title=title,

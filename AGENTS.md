@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Tewi is a Textual-based TUI for BitTorrent clients (Transmission,
-qBittorrent, Deluge, rTorrent). Python 3.10+, managed with `uv`.
+qBittorrent, Deluge, rTorrent). Python 3.11+, managed with `uv`.
 
 ## Commands
 

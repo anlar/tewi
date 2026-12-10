@@ -5,7 +5,7 @@
 
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from src.tewi.search.base import BaseSearchProvider
 from src.tewi.search.manager import (
@@ -118,13 +118,13 @@ class TestMergeResults:
         assert merged.downloads is None
 
     def test_upload_date_is_earliest(self):
-        early = datetime(2021, 2, 23, tzinfo=timezone.utc)
+        early = datetime(2021, 2, 23, tzinfo=UTC)
         merged = merge_results(
             [
                 result(
                     "a",
                     VALID_HASH,
-                    upload_date=datetime(2023, 6, 1, tzinfo=timezone.utc),
+                    upload_date=datetime(2023, 6, 1, tzinfo=UTC),
                 ),
                 result("b", VALID_HASH),
                 result("c", VALID_HASH, upload_date=early),

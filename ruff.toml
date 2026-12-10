@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 line-length = 80
-target-version = "py310"
+target-version = "py311"
 
 lint.select = [
     "E",  # pycodestyle Error

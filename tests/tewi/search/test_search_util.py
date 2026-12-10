@@ -4,7 +4,7 @@
 """Unit tests for search utility functions."""
 
 import urllib.error
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -552,7 +552,7 @@ class TestParseIsoDate:
         [
             (
                 "2026-11-12T09:03:50.401Z",
-                datetime(2026, 11, 12, 9, 3, 50, 401000, timezone.utc),
+                datetime(2026, 11, 12, 9, 3, 50, 401000, UTC),
             ),
             (
                 "2026-11-12T09:03:50+02:00",

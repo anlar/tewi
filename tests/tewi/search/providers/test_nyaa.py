@@ -4,7 +4,7 @@
 """Unit tests for Nyaa provider (without Nyaa)."""
 
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import patch
 
 import pytest
@@ -162,9 +162,7 @@ class TestParseItem:
         assert result.leechers == 4
         assert result.downloads == 1742
         assert result.size == int(6.6 * 1024**3)
-        assert result.upload_date == datetime(
-            2026, 9, 12, 15, 45, tzinfo=timezone.utc
-        )
+        assert result.upload_date == datetime(2026, 9, 12, 15, 45, tzinfo=UTC)
         assert result.extra == {
             "comments": "3",
             "trusted": "Yes",
@@ -213,7 +211,7 @@ class TestParseItem:
             # Real offset isn't replaced by UTC ("-0000" is in ITEM)
             (
                 "Sat, 12 Sep 2026 15:45:00 +0900",
-                datetime(2026, 9, 12, 6, 45, tzinfo=timezone.utc),
+                datetime(2026, 9, 12, 6, 45, tzinfo=UTC),
             ),
         ],
     )

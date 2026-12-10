@@ -230,7 +230,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    date = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d")
     try:
         content = encode(date, *download_assets())
     except (OSError, ValueError, KeyError) as e:

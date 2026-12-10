@@ -5,7 +5,7 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import fields
-from enum import Enum
+from enum import StrEnum
 
 from .models import (
     ClientError,
@@ -24,7 +24,7 @@ from .models import (
 from .util import torrents_test as util_torrents_test
 
 
-class ClientCapability(str, Enum):
+class ClientCapability(StrEnum):
     """Client capability identifiers.
 
     These constants define features that may or may not be supported

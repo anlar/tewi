@@ -80,7 +80,7 @@ Features:
 
 ### Prerequisites
 
-Tewi requires Python 3.10+.
+Tewi requires Python 3.11+.
 
 ### Installation
 

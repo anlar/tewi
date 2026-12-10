@@ -15,6 +15,10 @@ handle multi-line list body as single line.
 - Add location suggestions in torrent edit dialog from locations of other torrents [#190](https://github.com/anlar/tewi/pull/190)
 - Client speed preferences (limits and alternative speed schedule) editor [#191](https://github.com/anlar/tewi/pull/191)
 
+### Changed
+
+- **Breaking:** Raise minimum Python version to 3.11
+
 ### Fixed
 
 - Call torrent client in background to avoid UI freezes and crashes
