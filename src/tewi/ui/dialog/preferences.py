@@ -355,7 +355,6 @@ class PreferenceField(Widget):
             edit_text(self.value),
             placeholder=self.type.placeholder,
             restrict=self.type.restrict,
-            compact=True,
         )
         self.mount(editor)
         editor.focus()

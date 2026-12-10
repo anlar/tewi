@@ -722,6 +722,9 @@ PreferenceField.-selected {
 
 PreferenceField > Input {
     width: 1fr;
+    height: 1;
+    border: none;
+    padding: 0;
 }
 
 PreferencesWidget DataTable {

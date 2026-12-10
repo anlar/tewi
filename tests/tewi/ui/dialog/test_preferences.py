@@ -320,7 +320,7 @@ def test_update_preferences():
 
         field = app.screen.query_one("#speed_limit_up", PreferenceField)
         assert field.value == UNLIMITED
-        assert str(field.query_one(".value", Label).content) == "Unlimited"
+        assert str(field.query_one(".value", Label).render()) == "Unlimited"
 
     run_dialog(test)
 
