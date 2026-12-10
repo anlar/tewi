@@ -859,7 +859,12 @@ class MainApp(App):
     def handle_open_edit_torrent_command(
         self, event: OpenEditTorrentCommand
     ) -> None:
-        self.push_screen(EditTorrentDialog(event.torrents))
+        # Torrent locations, so most used are suggested first
+        locations = [t.download_dir for t in self.all_torrents]
+        if self.r_session is not None:
+            locations.append(self.r_session["download_dir"])
+
+        self.push_screen(EditTorrentDialog(event.torrents, locations))
 
     @log_time
     @on(VerifyTorrentCommand)
