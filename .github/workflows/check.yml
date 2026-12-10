@@ -50,20 +50,31 @@ jobs:
       run: |
         make completions
 
+    - name: Export runner image version
+      run: |
+        # Cache key must change with runner image, see action caveats
+        echo "ImageOS=${ImageOS}" >> "$GITHUB_ENV"
+        echo "ImageVersion=${ImageVersion}" >> "$GITHUB_ENV"
+
     - name: Install Transmission (cached)
-      uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1.6.3
+      uses: awalsh128/cache-apt-pkgs-action@9b0ebd2696a96af6cadc7d8863f1facc97353a82 # v2.0.4
       with:
         packages: transmission-daemon transmission-cli
-        version: 1.0
+        version: 2.0-${{ env.ImageOS }}-${{ env.ImageVersion }}
 
     - name: Configure Transmission
       run: |
+        # Package install (on cache miss) starts system service
+        sudo systemctl disable --now transmission-daemon 2>/dev/null || true
+
         # AppArmor rules for these directories require them to be owned
         # by the user running the daemon
         sudo mkdir -p "$TR_CONFIG_DIR" "$TR_DOWNLOAD_DIR"
         sudo chown -R "$USER" /var/lib/transmission-daemon
 
-        # Create settings file
+        # Create settings file, package ships it as symlink to root-owned
+        # file in /etc
+        rm -f "$TR_CONFIG_DIR/settings.json"
         cat > "$TR_CONFIG_DIR/settings.json" <<EOF
         {
           "rpc-enabled": true,
