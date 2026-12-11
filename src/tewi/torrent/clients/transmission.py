@@ -394,7 +394,14 @@ class TransmissionClient(BaseClient):
 
     @log_time
     def start_all_torrents(self) -> None:
-        self.client.start_torrent()
+        # Explicit ids: transmission-rpc 7.0.11 can't start without them,
+        # while start_all() is removed in transmission-rpc 8
+        torrents = self.client.get_torrents(
+            arguments=["hashString", "queuePosition"]
+        )
+        if torrents:
+            torrents.sort(key=lambda t: t.queue_position)
+            self.start_torrent([t.hash_string for t in torrents])
 
     @log_time
     def stop_torrent(self, hashes: str | list[str]) -> None:

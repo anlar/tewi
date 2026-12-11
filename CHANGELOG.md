@@ -18,6 +18,7 @@ handle multi-line list body as single line.
 ### Changed
 
 - **Breaking:** Raise minimum Python version to 3.11
+- Dependency: lower minimum transmission-rpc version to 7.0.11
 
 ### Fixed
 
