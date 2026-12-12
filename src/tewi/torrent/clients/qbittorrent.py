@@ -537,31 +537,22 @@ class QBittorrentClient(BaseClient):
         if isinstance(hashes, str):
             hashes = [hashes]
 
-        # Convert labels list to comma-separated string for qBittorrent
-        tags_str = ",".join(labels) if labels else ""
+        for torrent in self.client.torrents.info(torrent_hashes=hashes):
+            current = {t.strip() for t in torrent.tags.split(",") if t.strip()}
 
-        for hash_str in hashes:
-            # Get current torrent to find existing tags
-            torrents = self.client.torrents.info(torrent_hashes=hash_str)
-            if torrents:
-                existing_tags = torrents[0].tags
-                # If there are existing tags, remove them first
-                if existing_tags:
-                    try:
-                        self.client.torrents_delete_tags(
-                            tags=existing_tags, torrent_hashes=hash_str
-                        )
-                    except Exception:
-                        pass  # Ignore if tag removal fails
+            # Remove tags only from this torrent: torrents_delete_tags
+            # would delete them from qBittorrent (and every torrent)
+            removed = sorted(current - set(labels))
+            if removed:
+                self.client.torrents_remove_tags(
+                    tags=removed, torrent_hashes=torrent.hash
+                )
 
-            # Add new tags
-            if tags_str:
-                try:
-                    self.client.torrents_add_tags(
-                        tags=tags_str, torrent_hashes=hash_str
-                    )
-                except Exception:
-                    pass  # Ignore if tag addition fails
+            added = [label for label in labels if label not in current]
+            if added:
+                self.client.torrents_add_tags(
+                    tags=added, torrent_hashes=torrent.hash
+                )
 
     # ========================================================================
     # Priority Management
