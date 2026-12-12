@@ -367,11 +367,12 @@ class QBittorrentClient(BaseClient):
     @log_time
     def toggle_alt_speed(self) -> bool:
         """Toggle alternative speed limits."""
-        current_state = self.client.transfer.speed_limits_mode
-        # Toggle: '0' = normal, '1' = alternative (API returns strings)
-        new_state = "0" if current_state == "1" else "1"
-        self.client.transfer.set_speed_limits_mode(mode=new_state)
-        return new_state == "1"
+        # '0' = normal, '1' = alternative (API returns strings)
+        enable = self.client.transfer.speed_limits_mode != "1"
+        self.client.transfer.set_speed_limits_mode(intended_state=enable)
+        # Read back: before qBittorrent 4.5.0 the library has to toggle,
+        # and a retried toggle request undoes the first one
+        return self.client.transfer.speed_limits_mode == "1"
 
     # ========================================================================
     # Torrent Retrieval

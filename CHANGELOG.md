@@ -25,6 +25,7 @@ handle multi-line list body as single line.
 - Call torrent client in background to avoid UI freezes and crashes
 - Fix Deluge speed limits conversion: KiB/s (1024 bytes) instead of kB/s (1000 bytes)
 - Fix qBittorrent label edit deleting the old tags from all torrents instead of only the edited ones
+- Fix qBittorrent alternative speed toggle: set the mode explicitly and report the state read back from the daemon
 
 ## [5.0.0] - 2026-11-30 - Carrot Harvester
 
