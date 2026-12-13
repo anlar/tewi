@@ -42,11 +42,12 @@ Features:
 - Manage torrent files: toggle download, change priority, multi-select,
   open downloaded files
 - View and edit torrent categories and labels
-- Edit torrent name and location
+- Edit torrent name and location (with suggestions from other torrents)
 - Add new torrents from file, magnet link, URL, info hash or clipboard
 - Torrent actions: start/pause, start/stop all, remove/trash, verify,
   reannounce, change priority, copy magnet link (single or multi-select)
-- View general speed limits and toggle alternative speed limits
+- View and edit speed limits and alternative speed schedule, toggle
+  alternative speed limits
 - View session statistics
 - View torrent client preferences
 - Search torrents on popular trackers (built-in search providers,
