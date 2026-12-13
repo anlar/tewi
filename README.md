@@ -99,13 +99,27 @@ $ pip install tewi-torrent
 $ uv tool install tewi-torrent
 ```
 
+On Debian, Ubuntu, Fedora and other distributions using `deb` or `rpm`
+packages, you can install the package attached to the
+[GitHub release](https://github.com/anlar/tewi/releases) instead. It bundles
+all Python dependencies and only requires system Python:
+
+```
+$ sudo apt install ./tewi_*_all.deb
+```
+
+```
+$ sudo dnf install ./tewi-*.noarch.rpm
+```
+
 ### Shell completion
 
 The package ships a pre-generated `bash` completion script as an installer data
 file (`share/bash-completion/completions/tewi`).
 
 If you install Tewi with `pipx` or `pip` into a prefix your shell already scans
-for completions (e.g. a system-wide install), it's picked up automatically.
+for completions (e.g. a system-wide install), it's picked up automatically. `deb` and `rpm`
+packages install it system-wide as well.
 
 For any other install method, or for other shells, generate the script
 manually with `--print-completion` and install it into a directory your shell

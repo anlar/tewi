@@ -1,0 +1,14 @@
+#!/usr/bin/python3 -I
+# SPDX-FileCopyrightText: 2026 Anton Larionov
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Launcher for Debian package: bundled dependencies take precedence over
+# system ones, which may be too old
+
+import sys
+
+sys.path.insert(0, "/usr/share/tewi")
+
+from tewi.app import cli  # noqa: E402
+
+sys.exit(cli())

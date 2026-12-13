@@ -73,3 +73,53 @@ jobs:
         path: dist/
     - name: Publish to PyPI
       uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  build-pkg:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      NFPM_VERSION: 2.49.0
+      NFPM_SHA256: 2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
+    - name: Install uv
+      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+    - name: Install nfpm
+      run: |
+        archive="nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
+        curl -sSfLO "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/${archive}"
+        echo "${NFPM_SHA256}  ${archive}" | sha256sum -c
+        mkdir -p "$RUNNER_TEMP/nfpm"
+        tar -xzf "$archive" -C "$RUNNER_TEMP/nfpm" nfpm
+        rm "$archive"
+        echo "$RUNNER_TEMP/nfpm" >> "$GITHUB_PATH"
+    - name: Build Linux packages
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        make pkg
+    - uses: actions/upload-artifact@v7
+      with:
+        name: pkg
+        path: |
+          dist/*.deb
+          dist/*.rpm
+
+  upload-pkg:
+    needs: [draft-release, build-pkg]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: pkg
+        path: pkg/
+    - name: Upload packages to release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release upload "$GITHUB_REF_NAME" pkg/* --repo "$GITHUB_REPOSITORY"

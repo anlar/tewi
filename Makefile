@@ -57,9 +57,34 @@ build: check test dist
 dist: clean completions geoip
 	uv run python -m build
 
+NFPM ?= nfpm
+PKG_ROOT = build/pkg
+VERSION = $(shell sed -n 's/^__version__ = "\(.*\)"/\1/p' src/tewi/version.py)
+
+# Linux packages with bundled dependencies. They're installed for the oldest
+# supported Python, charset-normalizer is built from source to skip its
+# compiled extensions, so package works on any architecture
+pkg: deb rpm
+
+pkg-root: dist
+	rm -rf $(PKG_ROOT)
+	uv pip install --quiet --target $(PKG_ROOT)/tewi --no-compile \
+		--python-version 3.11 --python-platform linux \
+		--no-binary charset-normalizer dist/tewi_torrent-*.whl
+	rm -rf $(PKG_ROOT)/tewi/bin $(PKG_ROOT)/tewi/share $(PKG_ROOT)/tewi/.lock
+	chmod -R u=rwX,go=rX $(PKG_ROOT)
+
+deb rpm: pkg-root
+	VERSION=$(VERSION) $(NFPM) package --config package/nfpm.yml \
+		--packager $@ --target dist/
+
 install-pipx:
 	$(MAKE) build
 	pipx install --force ./dist/tewi_torrent-*-py3-none-any.whl
+
+install-apt:
+	$(MAKE) check test deb
+	sudo apt install --reinstall ./dist/tewi_*_all.deb
 
 release-pypi-test: build
 	uv run python -m twine upload --repository testpypi dist/*

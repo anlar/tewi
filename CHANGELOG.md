@@ -10,6 +10,10 @@ handle multi-line list body as single line.
 
 ## [Unreleased]
 
+### Added
+
+- Add Debian and RPM packages (`make pkg`) with bundled dependencies (published in GitHub release)
+
 ## [6.0.0] - 2026-12-13 - Winter Hop
 
 ### Added

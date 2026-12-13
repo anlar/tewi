@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Anton Larionov
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Remove bytecode created by postinstall, it isn't tracked by package manager.
+# Skip RPM upgrade (count of remaining versions >= 1): old package script runs
+# after postinstall of the new one.
+case "$1" in
+    [1-9]*) exit 0 ;;
+esac
+
+find /usr/share/tewi -type d -name __pycache__ -exec rm -rf {} + || true

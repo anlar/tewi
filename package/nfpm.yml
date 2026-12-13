@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 Anton Larionov
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Debian and RPM packages with tewi and its pure Python dependencies bundled
+# in /usr/share/tewi, built by "make pkg". VERSION is set by the Makefile.
+
+name: tewi
+arch: all
+platform: linux
+version: ${VERSION}
+section: net
+priority: optional
+maintainer: Anton Larionov
+description: |
+  Text-based interface for BitTorrent clients
+  Tewi is a TUI for managing torrents in Transmission, qBittorrent, Deluge
+  and rTorrent daemons, with web search for torrents.
+homepage: https://github.com/anlar/tewi
+license: GPL-3.0-or-later
+
+depends:
+  - python3 (>= 3.11)
+suggests:
+  - xclip | xsel | wl-clipboard
+
+# RPM uses different syntax for versions and alternatives
+overrides:
+  rpm:
+    depends:
+      - python3 >= 3.11
+    suggests:
+      - (xclip or xsel or wl-clipboard)
+
+contents:
+  - src: build/pkg/tewi
+    dst: /usr/share/tewi
+    type: tree
+  - src: package/nfpm/tewi
+    dst: /usr/bin/tewi
+    file_info:
+      mode: 0755
+  - src: completions/bash/tewi
+    dst: /usr/share/bash-completion/completions/tewi
+  - src: LICENSE.txt
+    dst: /usr/share/doc/tewi/copyright
+    packager: deb
+    file_info:
+      mode: 0644
+  - src: LICENSE.txt
+    dst: /usr/share/licenses/tewi/LICENSE.txt
+    type: license
+    packager: rpm
+    file_info:
+      mode: 0644
+  - src: CHANGELOG.md
+    dst: /usr/share/doc/tewi/CHANGELOG.md
+    file_info:
+      mode: 0644
+
+scripts:
+  postinstall: package/nfpm/postinstall
+  preremove: package/nfpm/preremove
