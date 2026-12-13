@@ -380,11 +380,11 @@ class TorrentWebSearch(Static):
         table.action_cursor_right()
 
     @log_time
-    def action_scroll_top(self):
+    def action_scroll_top(self) -> None:
         self.query_one("#websearch-results").action_scroll_top()
 
     @log_time
-    def action_scroll_bottom(self):
+    def action_scroll_bottom(self) -> None:
         self.query_one("#websearch-results").action_scroll_bottom()
 
     # Background search
