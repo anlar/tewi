@@ -10,6 +10,8 @@ handle multi-line list body as single line.
 
 ## [Unreleased]
 
+## [6.0.0] - 2026-12-13 - Winter Hop
+
 ### Added
 
 - Add location suggestions in torrent edit dialog from locations of other torrents [#190](https://github.com/anlar/tewi/pull/190)
