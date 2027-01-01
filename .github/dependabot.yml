@@ -11,12 +11,12 @@ updates:
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: "quarterly"
+      interval: "monthly"
     assignees:
       - "anlar"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "quarterly"
+      interval: "monthly"
     assignees:
       - "anlar"
