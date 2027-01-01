@@ -42,7 +42,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Install uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
     - name: Check tag matches package version
       run: |
         grep -Fx "__version__ = \"${GITHUB_REF_NAME#v}\"" src/tewi/version.py
@@ -86,7 +86,7 @@ jobs:
       with:
         persist-credentials: false
     - name: Install uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
     - name: Install nfpm
       run: |
         archive="nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
